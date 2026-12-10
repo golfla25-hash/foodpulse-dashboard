@@ -123,7 +123,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;display:grid;gap:6px}
 </header>
 <main class="wrap">
   <section class="hero">
-    <span class="eyebrow">Pilota San Lazzaro di Savena</span>
+    <span class="eyebrow" id="eyebrow">Pilota FoodPulse</span>
     <h1>Come sta andando <em>FoodPulse.</em></h1>
     <p id="intro">Numeri del pilota dal 25 novembre 2026, aggiornati da soli ogni minuto. Solo dati aggregati: nessun nome, email o dettaglio degli ordini è visibile da qui.</p>
   </section>
@@ -194,6 +194,7 @@ function render(s){
   var T=s.totals||{},W=(s.weekly||[]).map(function(w){w=Object.assign({},w);w.current=new Date(w.to+"T23:59:59")>=new Date();return w}),ga=s.ga;
   var nfmt=function(v){return n(v)},efmt=function(v){return eur(v)};
   var h='';
+  var C=s.cities||[];if(C.length)$("eyebrow").textContent="Pilota · "+(C.length>1?C.slice(0,-1).join(", ")+" e "+C[C.length-1]:C[0]);
 
   // KPI principali
   h+='<div class="kpis">'+
@@ -241,7 +242,7 @@ function render(s){
     h+='</div>';
   }
   $("app").innerHTML=h;
-  $("foot").innerHTML='<span><b>Come sono contati i numeri.</b> Solo i 4 negozi partner con catalogo, dal 25/11/2026 (ora italiana); esclusi negozi di prova, demo e account dei negozianti. "Validi" = prenotazioni non annullate. Ritiri e ricavi della settimana per data di ritiro. I visitatori di Google Analytics non sono gli utenti registrati.</span><span>Dati Supabase aggiornati '+when(s.generated_at)+'.</span>';
+  $("foot").innerHTML='<span><b>Come sono contati i numeri.</b> Solo i '+n(T.shops_active)+' negozi partner con catalogo, dal 25/11/2026 (ora italiana); esclusi negozi di prova, demo e account dei negozianti. "Validi" = prenotazioni non annullate. Ritiri e ricavi della settimana per data di ritiro. I visitatori di Google Analytics non sono gli utenti registrati.</span><span>Dati Supabase aggiornati '+when(s.generated_at)+'.</span>';
 }
 function kpi(l,v,s,dark){return '<div class="panel kpi'+(dark?' dark':'')+'"><span class="l">'+esc(l)+'</span><b>'+v+'</b><small>'+esc(s)+'</small></div>'}
 function mini(l,v,s){return '<div class="kpi"><span class="l">'+esc(l)+'</span><b style="font-size:28px">'+v+'</b><small>'+esc(s)+'</small></div>'}
