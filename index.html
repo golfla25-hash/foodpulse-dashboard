@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FoodPulse · Dati del pilota</title>
+<title>FoodPulse · Pilot data</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23EEF7F0'/%3E%3Cpath d='M18 17v-3a6 6 0 0 1 12 0v3' fill='none' stroke='%230E3A22' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M11 17h26l-2 25H13z' fill='%231F7A43'/%3E%3Cpath d='M18 37c0-7.5 4.5-11.5 12-11.5 0 7.5-4.5 11.5-12 11.5z' fill='%23C8E86B'/%3E%3C/svg%3E">
@@ -117,17 +117,17 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;display:grid;gap:6px}
       <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M18 17v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#0E3A22" stroke-width="3" stroke-linecap="round"/><path d="M11 17h26l-2 25H13z" fill="#1F7A43" stroke="#1F7A43" stroke-width="2" stroke-linejoin="round"/><path d="M18 37c0-7.5 4.5-11.5 12-11.5 0 7.5-4.5 11.5-12 11.5z" fill="#C8E86B"/><path d="M18 37l6.5-6.5" stroke="#1F7A43" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span class="w"><span>Food</span><span>Pulse</span></span>
     </a>
-    <span class="live" id="live"><i></i><span id="live-t">Caricamento…</span></span>
-    <span class="tag">Dati · sola lettura</span>
+    <span class="live" id="live"><i></i><span id="live-t">Loading…</span></span>
+    <span class="tag">Data · read only</span>
   </div>
 </header>
 <main class="wrap">
   <section class="hero">
-    <span class="eyebrow" id="eyebrow">Pilota FoodPulse</span>
-    <h1>Come sta andando <em>FoodPulse.</em></h1>
-    <p id="intro">Numeri del pilota dal 25 novembre 2026, aggiornati da soli ogni minuto. Solo dati aggregati: nessun nome, email o dettaglio degli ordini è visibile da qui.</p>
+    <span class="eyebrow" id="eyebrow">FoodPulse pilot</span>
+    <h1>How <em>FoodPulse</em> is doing.</h1>
+    <p id="intro">Pilot numbers since 25 November 2026, refreshed automatically every minute. Aggregated data only: no names, emails or order details are visible here.</p>
   </section>
-  <div id="app"><p class="muted">Caricamento…</p></div>
+  <div id="app"><p class="muted">Loading…</p></div>
   <footer id="foot"></footer>
   <div id="tip" role="tooltip" hidden></div>
 </main>
@@ -135,15 +135,15 @@ footer{margin-top:40px;color:var(--muted);font-size:13px;display:grid;gap:6px}
 (function(){
 "use strict";
 var SUPABASE_URL = "https://fblhhkrbynlkxtjqialg.supabase.co";
-var SUPABASE_KEY = "sb_publishable_Y5jkOo5m0YyHyMc7LRHhYA_odB2nLiX"; // chiave pubblica dell'app: può solo chiamare dashboard_stats()
+var SUPABASE_KEY = "sb_publishable_Y5jkOo5m0YyHyMc7LRHhYA_odB2nLiX"; // public app key: it can only call dashboard_stats()
 var REFRESH_MS = 60000;
 
 var $ = function(id){return document.getElementById(id)};
 var esc = function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var nf = new Intl.NumberFormat("it-IT");
-var n = function(v,d){return v==null||isNaN(v)?"–":new Intl.NumberFormat("it-IT",{minimumFractionDigits:d||0,maximumFractionDigits:d||0}).format(+v)};
-var eur = function(v){return v==null?"–":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(+v)};
-var MESI = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+var nf = new Intl.NumberFormat("en-GB");
+var n = function(v,d){return v==null||isNaN(v)?"–":new Intl.NumberFormat("en-GB",{minimumFractionDigits:d||0,maximumFractionDigits:d||0}).format(+v)};
+var eur = function(v){return v==null?"–":new Intl.NumberFormat("en-GB",{style:"currency",currency:"EUR"}).format(+v)};
+var MESI = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var dd = function(s){var p=String(s).slice(0,10).split("-");return (+p[2])+" "+MESI[+p[1]-1]};
 var range = function(w){return dd(w.from)+"–"+dd(w.to)};
 
@@ -155,7 +155,7 @@ document.addEventListener("mousemove",function(e){var t=e.target.closest&&e.targ
 
 /* ---------- charts ---------- */
 function niceStep(max){var raw=max/4,p=Math.pow(10,Math.floor(Math.log10(raw||1))),m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
-// Barre settimanali: una barra per settimana del pilota, l'ultima (in corso) più chiara
+// Weekly bars: one bar per pilot week, the last one (in progress) lighter
 function weekBars(rows,key,fmt,label){
   var W=420,H=170,L=38,R=6,T=14,B=24,iw=W-L-R,ih=H-T-B,k=rows.length;if(!k)return"";
   var vals=rows.map(function(r){return +r[key]||0}),max=Math.max.apply(null,vals.concat([1])),step=niceStep(max),top=Math.ceil(max/step)*step||1;
@@ -163,12 +163,12 @@ function weekBars(rows,key,fmt,label){
   for(var v=0;v<=top+1e-9;v+=step){var y=T+ih-(v/top)*ih;g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+(fmt===eur?nf.format(v):nf.format(v))+'</text>'}
   rows.forEach(function(r,i){var cx=L+iw*(i+.5)/k,h=Math.max(vals[i]?3:0,(vals[i]/top)*ih),x=cx-bw/2,y=T+ih-h,now=r.current;
     var rr=Math.min(4,bw/2,h);var path=h?'M'+x+','+(T+ih)+'V'+(y+rr)+'Q'+x+','+y+' '+(x+rr)+','+y+'H'+(x+bw-rr)+'Q'+(x+bw)+','+y+' '+(x+bw)+','+(y+rr)+'V'+(T+ih)+'Z':'';
-    var t='<b>Settimana '+r.n+'</b> · '+range(r)+(now?' (in corso)':'')+'<br>'+esc(label)+': '+fmt(vals[i]);
+    var t='<b>Week '+r.n+'</b> · '+range(r)+(now?' (in progress)':'')+'<br>'+esc(label)+': '+fmt(vals[i]);
     g+=(path?'<path class="bx'+(now?' now':'')+'" d="'+path+'"/>':'')+'<text class="v" x="'+cx+'" y="'+(y-5)+'" text-anchor="middle">'+fmt(vals[i])+'</text>';
-    g+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">S'+r.n+' · '+dd(r.from)+'</text>';
+    g+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">W'+r.n+' · '+dd(r.from)+'</text>';
     g+='<rect class="hit" x="'+(L+iw*i/k)+'" y="'+T+'" width="'+(iw/k)+'" height="'+ih+'" data-tip="'+esc(t)+'"/>'});
-  return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' per settimana">'+g+'</svg>'}
-// Linea giornaliera (GA)
+  return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' per week">'+g+'</svg>'}
+// Daily line (GA)
 function dayLine(rows,key,label){
   var W=420,H=160,L=34,R=8,T=10,B=24,iw=W-L-R,ih=H-T-B,k=rows.length;if(k<2)return"";
   var vals=rows.map(function(r){return +r[key]||0}),max=Math.max.apply(null,vals.concat([1])),step=niceStep(max),top=Math.ceil(max/step)*step||1;
@@ -179,14 +179,14 @@ function dayLine(rows,key,label){
   var every=Math.ceil(k/6);rows.forEach(function(r,i){if(i%every===0||i===k-1)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+dd(r.day)+'</text>'});
   var mi=vals.indexOf(max);g+='<circle class="pt" cx="'+X(mi)+'" cy="'+Y(max)+'" r="4.5"/><text class="v" x="'+X(mi)+'" y="'+(Y(max)-9)+'" text-anchor="middle">'+nf.format(max)+'</text>';
   rows.forEach(function(r,i){var w=iw/(k-1);g+='<rect class="hit" x="'+(X(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+ih+'" data-tip="'+esc('<b>'+dd(r.day)+'</b><br>'+label+': '+nf.format(vals[i]))+'"/>'});
-  return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' al giorno">'+g+'</svg>'}
+  return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' per day">'+g+'</svg>'}
 function hbars(items,fmt){var max=Math.max.apply(null,items.map(function(i){return i.v}).concat([1]));
   return '<div class="bars">'+items.map(function(i){return '<div class="bar" data-tip="'+esc('<b>'+esc(i.k)+'</b><br>'+(i.tip||fmt(i.v)))+'"><span>'+esc(i.k)+(i.s?'<small>'+esc(i.s)+'</small>':'')+'</span><span class="t"><i style="width:'+(100*i.v/max)+'%"></i></span><em>'+fmt(i.v)+'</em></div>'}).join("")+'</div>'}
-function deltaTxt(a,b,fmt){if(b==null)return"";var d=a-b;if(!d)return'<span class="delta">= alla settimana prima</span>';return '<span class="delta '+(d>0?"up":"down")+'">'+(d>0?"▲ +":"▼ ")+fmt(d)+' sulla settimana prima</span>'}
+function deltaTxt(a,b,fmt){if(b==null)return"";var d=a-b;if(!d)return'<span class="delta">= same as the week before</span>';return '<span class="delta '+(d>0?"up":"down")+'">'+(d>0?"▲ +":"▼ ")+fmt(d)+' vs the week before</span>'}
 function chartCard(title,rows,key,fmt){
   var done=rows.filter(function(r){return !r.current}),last=done[done.length-1],prev=done[done.length-2];
-  var head=last?'<div class="big"><b>'+fmt(+last[key]||0)+'</b>'+deltaTxt(+last[key]||0,prev?+prev[key]||0:null,fmt)+'</div><span class="muted">Settimana '+last.n+' ('+range(last)+')</span>':'';
-  var t='<details><summary>Vedi i numeri</summary><table><tbody>'+rows.map(function(r){return '<tr><td>S'+r.n+' · '+range(r)+(r.current?' (in corso)':'')+'</td><td>'+fmt(+r[key]||0)+'</td></tr>'}).join("")+'</tbody></table></details>';
+  var head=last?'<div class="big"><b>'+fmt(+last[key]||0)+'</b>'+deltaTxt(+last[key]||0,prev?+prev[key]||0:null,fmt)+'</div><span class="muted">Week '+last.n+' ('+range(last)+')</span>':'';
+  var t='<details><summary>Show the numbers</summary><table><tbody>'+rows.map(function(r){return '<tr><td>W'+r.n+' · '+range(r)+(r.current?' (in progress)':'')+'</td><td>'+fmt(+r[key]||0)+'</td></tr>'}).join("")+'</tbody></table></details>';
   return '<div class="panel chart"><h3>'+esc(title)+'</h3>'+head+weekBars(rows,key,fmt,title)+t+'</div>'}
 
 /* ---------- render ---------- */
@@ -194,61 +194,61 @@ function render(s){
   var T=s.totals||{},W=(s.weekly||[]).map(function(w){w=Object.assign({},w);w.current=new Date(w.to+"T23:59:59")>=new Date();return w}),ga=s.ga;
   var nfmt=function(v){return n(v)},efmt=function(v){return eur(v)};
   var h='';
-  var C=s.cities||[];if(C.length)$("eyebrow").textContent="Pilota · "+(C.length>1?C.slice(0,-1).join(", ")+" e "+C[C.length-1]:C[0]);
+  var C=s.cities||[];if(C.length)$("eyebrow").textContent="Pilot · "+(C.length>1?C.slice(0,-1).join(", ")+" and "+C[C.length-1]:C[0]);
 
-  // KPI principali
+  // Main KPIs
   h+='<div class="kpis">'+
-    kpi('Pre-ordini validi',n(T.orders_valid),n(T.preorders)+' prenotazioni in tutto, '+n(T.orders_cancelled)+' annullate',true)+
-    kpi('Ordini ritirati',n(T.orders_collected),n(T.orders_pending)+' in attesa di ritiro')+
-    kpi('Ricavi via FoodPulse',eur(T.revenue),'ordini ritirati · prenotato '+eur(T.booked_value))+
-    kpi('Clienti che hanno prenotato',n(T.customers_booked),n(T.customers_repeat)+' hanno già riordinato')+
-    kpi('Iscritti dal 25/11',n(T.signups_pilot),n(T.customers_total)+' clienti registrati in tutto')+
-    kpi('Negozi partner attivi',n(T.shops_active),n(T.shops_active_7d)+' con ordini negli ultimi 7 giorni')+
+    kpi('Valid pre-orders',n(T.orders_valid),n(T.preorders)+' bookings in total, '+n(T.orders_cancelled)+' cancelled',true)+
+    kpi('Orders collected',n(T.orders_collected),n(T.orders_pending)+' awaiting pickup')+
+    kpi('Revenue via FoodPulse',eur(T.revenue),'collected orders · booked '+eur(T.booked_value))+
+    kpi('Customers who booked',n(T.customers_booked),n(T.customers_repeat)+' already ordered again')+
+    kpi('Sign-ups since 25 Nov',n(T.signups_pilot),n(T.customers_total)+' registered customers in total')+
+    kpi('Active partner shops',n(T.shops_active),n(T.shops_active_7d)+' with orders in the last 7 days')+
   '</div>';
 
-  // Settimane
-  h+='<div class="sec"><h2>Settimana per settimana <span class="src">Supabase</span></h2><span class="muted">Settimane del pilota, da mercoledì a martedì. La barra chiara è la settimana in corso.</span></div>';
-  h+='<div class="grid">'+chartCard('Pre-ordini validi',W,'valid',nfmt)+chartCard('Ordini ritirati',W,'collected',nfmt)+chartCard('Ricavi dei ritiri',W,'revenue',efmt)+chartCard('Nuovi clienti iscritti',W,'signups',nfmt)+'</div>';
-  h+='<div class="tbl" style="margin-top:14px"><table><thead><tr><th>Settimana</th><th>Iscritti</th><th>Pre-ordini</th><th>Validi</th><th>Clienti</th><th>Ritirati</th><th>Ricavi</th><th>Negozi</th>'+(ga&&ga.weekly?'<th>Visitatori GA</th>':'')+'</tr></thead><tbody>'+
+  // Weeks
+  h+='<div class="sec"><h2>Week by week <span class="src">Supabase</span></h2><span class="muted">Pilot weeks run Wednesday to Tuesday. The light bar is the current week.</span></div>';
+  h+='<div class="grid">'+chartCard('Valid pre-orders',W,'valid',nfmt)+chartCard('Orders collected',W,'collected',nfmt)+chartCard('Revenue from pickups',W,'revenue',efmt)+chartCard('New customer sign-ups',W,'signups',nfmt)+'</div>';
+  h+='<div class="tbl" style="margin-top:14px"><table><thead><tr><th>Week</th><th>Sign-ups</th><th>Pre-orders</th><th>Valid</th><th>Customers</th><th>Collected</th><th>Revenue</th><th>Shops</th>'+(ga&&ga.weekly?'<th>GA visitors</th>':'')+'</tr></thead><tbody>'+
     W.map(function(w){var g=ga&&ga.weekly?(ga.weekly.filter(function(x){return x.n===w.n})[0]||{}):null;
-      return '<tr'+(w.current?' class="now"':'')+'><td>S'+w.n+' · '+range(w)+(w.current?' (in corso)':'')+'</td><td>'+n(w.signups)+'</td><td>'+n(w.preorders)+'</td><td>'+n(w.valid)+'</td><td>'+n(w.customers)+'</td><td>'+n(w.collected)+'</td><td>'+eur(w.revenue)+'</td><td>'+n(w.shops)+'</td>'+(g?'<td>'+n(g.users)+'</td>':'')+'</tr>'}).join("")+
+      return '<tr'+(w.current?' class="now"':'')+'><td>W'+w.n+' · '+range(w)+(w.current?' (in progress)':'')+'</td><td>'+n(w.signups)+'</td><td>'+n(w.preorders)+'</td><td>'+n(w.valid)+'</td><td>'+n(w.customers)+'</td><td>'+n(w.collected)+'</td><td>'+eur(w.revenue)+'</td><td>'+n(w.shops)+'</td>'+(g?'<td>'+n(g.users)+'</td>':'')+'</tr>'}).join("")+
     '</tbody></table></div>';
 
-  // Ordini e negozi
-  var st=[{k:'Ritirati',v:T.orders_collected,c:'#1F7A43'},{k:'In attesa di ritiro',v:T.orders_pending,c:'#8BC34A'},{k:'Annullati',v:T.orders_cancelled,c:'#B9C3B5'}],tot=T.preorders||1;
-  h+='<div class="sec"><h2>Ordini e negozi <span class="src">Supabase</span></h2></div><div class="grid wide">';
-  h+='<div class="panel chart"><h3>Che fine fanno le prenotazioni</h3><div class="big"><b>'+n(100*(T.orders_collected||0)/tot)+'%</b><span class="delta">ritirate su '+n(T.preorders)+' prenotazioni</span></div>'+
+  // Orders and shops
+  var st=[{k:'Collected',v:T.orders_collected,c:'#1F7A43'},{k:'Awaiting pickup',v:T.orders_pending,c:'#8BC34A'},{k:'Cancelled',v:T.orders_cancelled,c:'#B9C3B5'}],tot=T.preorders||1;
+  h+='<div class="sec"><h2>Orders and shops <span class="src">Supabase</span></h2></div><div class="grid wide">';
+  h+='<div class="panel chart"><h3>What happens to bookings</h3><div class="big"><b>'+n(100*(T.orders_collected||0)/tot)+'%</b><span class="delta">collected out of '+n(T.preorders)+' bookings</span></div>'+
      '<div class="stack">'+st.map(function(x){return x.v?'<span style="flex:'+x.v+';background:'+x.c+'" data-tip="'+esc('<b>'+x.k+'</b><br>'+n(x.v)+' ('+n(100*x.v/tot)+'%)')+'"></span>':''}).join("")+'</div>'+
      '<div class="legend">'+st.map(function(x){return '<span><i style="background:'+x.c+'"></i>'+x.k+' <b>'+n(x.v)+'</b></span>'}).join("")+'</div></div>';
-  h+='<div class="panel chart"><h3>Ricavi per negozio</h3><span class="muted">Ordini ritirati</span>'+hbars((s.shops||[]).slice().sort(function(a,b){return b.revenue-a.revenue}).map(function(x){return {k:x.name,v:+x.revenue,s:n(x.collected)+(x.collected==1?' ritirato':' ritirati')+' su '+n(x.valid)+' validi',tip:eur(x.revenue)+' · '+n(x.collected)+' ritirati · '+n(x.preorders)+' prenotazioni'}}),efmt)+'</div>';
-  h+='<div class="panel chart"><h3>Abitudini di acquisto</h3><div class="minis">'+
-     mini('Anticipo medio',n(T.lead_days,1)+' gg','tra prenotazione e ritiro')+mini('Scontrino medio',eur(T.aov),'ordini non annullati')+mini('Annullamenti',n(T.cancel_rate_pct,1)+'%','sulle prenotazioni')+mini('Voto clienti',T.customer_stars_n?n(T.customer_stars,1)+' ★':'–',n(T.customer_stars_n)+' voti')+mini('Voto negozi',T.shop_stars_n?n(T.shop_stars,1)+' ★':'–',n(T.shop_stars_n)+' voti')+'</div>'+
-     ((T.customer_stars_n||0)<10?'<p class="muted" style="margin:8px 0 0">Con meno di 10 voti i punteggi sono indicativi.</p>':'')+'</div>';
+  h+='<div class="panel chart"><h3>Revenue by shop</h3><span class="muted">Collected orders</span>'+hbars((s.shops||[]).slice().sort(function(a,b){return b.revenue-a.revenue}).map(function(x){return {k:x.name,v:+x.revenue,s:n(x.collected)+' collected of '+n(x.valid)+' valid',tip:eur(x.revenue)+' · '+n(x.collected)+' collected · '+n(x.preorders)+' bookings'}}),efmt)+'</div>';
+  h+='<div class="panel chart"><h3>Buying habits</h3><div class="minis">'+
+     mini('Average lead time',n(T.lead_days,1)+' days','between booking and pickup')+mini('Average order value',eur(T.aov),'non-cancelled orders')+mini('Cancellations',n(T.cancel_rate_pct,1)+'%','of bookings')+mini('Customer rating',T.customer_stars_n?n(T.customer_stars,1)+' ★':'–',n(T.customer_stars_n)+' ratings')+mini('Shop rating',T.shop_stars_n?n(T.shop_stars,1)+' ★':'–',n(T.shop_stars_n)+' ratings')+'</div>'+
+     ((T.customer_stars_n||0)<10?'<p class="muted" style="margin:8px 0 0">With fewer than 10 ratings, scores are only indicative.</p>':'')+'</div>';
   h+='</div>';
 
   // Google Analytics
-  h+='<div class="sec"><h2>Visite all\'app <span class="src">Google Analytics</span></h2>'+(ga?'<span class="muted">Aggiornato '+when(ga.synced_at)+'. GA conta solo chi accetta i cookie.</span>':'')+'</div>';
+  h+='<div class="sec"><h2>App visits <span class="src">Google Analytics</span></h2>'+(ga?'<span class="muted">Synced '+when(ga.synced_at)+'. GA only counts visitors who accept cookies.</span>':'')+'</div>';
   if(!ga){
-    h+='<div class="panel setup"><h3>Google Analytics non è ancora collegato</h3><p class="muted" style="margin:0">Quando la sincronizzazione automatica è attiva, qui compaiono visitatori, sessioni, funnel e canali, aggiornati ogni ora.</p></div>';
+    h+='<div class="panel setup"><h3>Google Analytics is not connected yet</h3><p class="muted" style="margin:0">Once automatic syncing is on, visitors, sessions, funnel and channels will appear here.</p></div>';
   } else {
     var G=ga.totals||{};
-    h+='<div class="kpis">'+kpi('Visitatori unici',n(G.users),n(G.new_users)+' nuovi visitatori nel periodo',true)+kpi('Sessioni',n(G.sessions),n(G.engaged_sessions)+' con interazione')+kpi('Tasso di coinvolgimento',n(G.engagement_rate,1)+'%','sessioni con interazione')+kpi('Tempo medio di utilizzo',dur(G.avg_engagement_s),'per visitatore')+'</div>';
+    h+='<div class="kpis">'+kpi('Unique visitors',n(G.users),n(G.new_users)+' new visitors in the period',true)+(ga.realtime_users!=null?kpi('Active right now',n(ga.realtime_users),'visitors in the last 30 minutes'):'')+kpi('Sessions',n(G.sessions),n(G.engaged_sessions)+' engaged sessions')+kpi('Engagement rate',n(G.engagement_rate,1)+'%','of sessions')+kpi('Average engagement time',dur(G.avg_engagement_s),'per visitor')+'</div>';
     h+='<div class="grid wide" style="margin-top:14px">';
-    if(ga.weekly&&ga.weekly.length){var gw=ga.weekly.map(function(w){var x=Object.assign({},w);x.current=new Date(w.to+"T23:59:59")>=new Date()&&W.length&&W[W.length-1].n===w.n;return x});h+=chartCard('Visitatori per settimana',gw,'users',nfmt)}
-    if(ga.daily&&ga.daily.length>1)h+='<div class="panel chart"><h3>Visitatori al giorno</h3><span class="muted">Il punto segna il giorno migliore</span>'+dayLine(ga.daily,'users','Visitatori')+'</div>';
-    if(ga.funnel&&ga.funnel.length){var FL={page_view:'Apre l\'app',store_select:'Sceglie un negozio',add_to_cart:'Aggiunge al carrello',pre_order:'Prenota',order_completed:'Ritira l\'ordine'},f0=ga.funnel[0].users||1;
-      h+='<div class="panel chart"><h3>Dal primo accesso al ritiro</h3><span class="muted">Visitatori che hanno fatto ogni passo</span>'+hbars(ga.funnel.map(function(x){return {k:FL[x.event]||x.event,v:x.users,s:n(100*x.users/f0)+'% di chi apre l\'app',tip:n(x.users)+' visitatori · '+n(x.count)+' volte'}}),nfmt)+'</div>'}
-    if(ga.sources&&ga.sources.length){h+='<div class="panel chart"><h3>Da dove arrivano le sessioni</h3><span class="muted">"accounts.google.com" è il ritorno dal login con Google</span>'+hbars(ga.sources.slice(0,7).map(function(x){return {k:srcName(x.source),v:x.sessions}}),nfmt)+'</div>'}
+    if(ga.weekly&&ga.weekly.length){var gw=ga.weekly.map(function(w){var x=Object.assign({},w);x.current=new Date(w.to+"T23:59:59")>=new Date()&&W.length&&W[W.length-1].n===w.n;return x});h+=chartCard('Visitors per week',gw,'users',nfmt)}
+    if(ga.daily&&ga.daily.length>1)h+='<div class="panel chart"><h3>Visitors per day</h3><span class="muted">The dot marks the best day</span>'+dayLine(ga.daily,'users','Visitors')+'</div>';
+    if(ga.funnel&&ga.funnel.length){var FL={page_view:'Opens the app',store_select:'Picks a shop',add_to_cart:'Adds to cart',pre_order:'Books',order_completed:'Collects the order'},f0=ga.funnel[0].users||1;
+      h+='<div class="panel chart"><h3>From first visit to pickup</h3><span class="muted">Visitors who reached each step</span>'+hbars(ga.funnel.map(function(x){return {k:FL[x.event]||x.event,v:x.users,s:n(100*x.users/f0)+'% of those who open the app',tip:n(x.users)+' visitors · '+n(x.count)+' times'}}),nfmt)+'</div>'}
+    if(ga.sources&&ga.sources.length){h+='<div class="panel chart"><h3>Where sessions come from</h3><span class="muted">"Google sign-in" is the return from logging in with Google</span>'+hbars(ga.sources.slice(0,7).map(function(x){return {k:srcName(x.source),v:x.sessions}}),nfmt)+'</div>'}
     h+='</div>';
   }
   $("app").innerHTML=h;
-  $("foot").innerHTML='<span><b>Come sono contati i numeri.</b> Solo i '+n(T.shops_active)+' negozi partner con catalogo, dal 25/11/2026 (ora italiana); esclusi negozi di prova, demo e account dei negozianti. "Validi" = prenotazioni non annullate. Ritiri e ricavi della settimana per data di ritiro. I visitatori di Google Analytics non sono gli utenti registrati.</span><span>Dati Supabase aggiornati '+when(s.generated_at)+'.</span>';
+  $("foot").innerHTML='<span><b>How the numbers are counted.</b> Only the '+n(T.shops_active)+' partner shops with a catalogue, since 25/11/2026 (Italian time); test shops, the demo and shopkeeper accounts are excluded. "Valid" = bookings not cancelled. Weekly pickups and revenue are counted by pickup date. Google Analytics visitors are not the same as registered users.</span><span>Supabase data updated '+when(s.generated_at)+'.</span>';
 }
 function kpi(l,v,s,dark){return '<div class="panel kpi'+(dark?' dark':'')+'"><span class="l">'+esc(l)+'</span><b>'+v+'</b><small>'+esc(s)+'</small></div>'}
 function mini(l,v,s){return '<div class="kpi"><span class="l">'+esc(l)+'</span><b style="font-size:28px">'+v+'</b><small>'+esc(s)+'</small></div>'}
 function dur(s){s=+s||0;return Math.floor(s/60)+' min '+String(Math.round(s%60)).padStart(2,"0")+' s'}
-function when(t){if(!t)return"–";var d=new Date(t);return 'il '+d.toLocaleDateString("it-IT",{day:"numeric",month:"short"})+' alle '+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}
-function srcName(s){var m={"(direct) / (none)":"Diretto (link o app)","accounts.google.com / referral":"Login Google","ig / social":"Instagram","l.instagram.com / referral":"Instagram (link)","m.facebook.com / referral":"Facebook","chatgpt.com / ai-assistant":"ChatGPT","(not set)":"Non rilevato"};return m[s]||s}
+function when(t){if(!t)return"–";var d=new Date(t);return 'on '+d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+' at '+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
+function srcName(s){var m={"(direct) / (none)":"Direct (link or app)","accounts.google.com / referral":"Google sign-in","ig / social":"Instagram","l.instagram.com / referral":"Instagram (link)","m.facebook.com / referral":"Facebook","chatgpt.com / ai-assistant":"ChatGPT","(not set)":"Not set"};return m[s]||s}
 
 /* ---------- data ---------- */
 var busy=false;
@@ -263,10 +263,10 @@ async function load(){
       data=await r.json();
     }
     render(data);
-    $("live").classList.remove("err");$("live-t").textContent="Si aggiorna da sola ogni minuto";
+    $("live").classList.remove("err");$("live-t").textContent="Refreshes automatically every minute";
   }catch(e){
-    console.error(e);$("live").classList.add("err");$("live-t").textContent="Dati non raggiungibili, riprovo tra un minuto";
-    if($("app").textContent.indexOf("Caricamento")>=0)$("app").innerHTML='<div class="note"><b>Non riesco a leggere i dati.</b> Il progetto Supabase potrebbe essere in pausa o la funzione dashboard_stats non è ancora installata.</div>';
+    console.error(e);$("live").classList.add("err");$("live-t").textContent="Data unreachable, retrying in a minute";
+    if($("app").textContent.indexOf("Loading")>=0)$("app").innerHTML='<div class="note"><b>Cannot read the data.</b> The Supabase project may be paused or the dashboard_stats function is not installed yet.</div>';
   }finally{busy=false}
 }
 load();setInterval(function(){if(!document.hidden)load()},REFRESH_MS);
