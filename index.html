@@ -169,18 +169,18 @@ function weekBars(rows,key,fmt,label){
     g+='<rect class="hit" x="'+(L+iw*i/k)+'" y="'+T+'" width="'+(iw/k)+'" height="'+ih+'" data-tip="'+esc(t)+'"/>'});
   return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' per week">'+g+'</svg>'}
 // Daily line (GA)
-function dayLine(rows,key,label){
+function dayLine(rows,key,label,fmt){fmt=fmt||function(v){return nf.format(v)};
   var W=420,H=160,L=34,R=8,T=10,B=24,iw=W-L-R,ih=H-T-B,k=rows.length;if(k<2)return"";
   var vals=rows.map(function(r){return +r[key]||0}),max=Math.max.apply(null,vals.concat([1])),step=niceStep(max),top=Math.ceil(max/step)*step||1;
   var X=function(i){return L+iw*i/(k-1)},Y=function(v){return T+ih-(v/top)*ih},g="",d="";
   for(var v=0;v<=top+1e-9;v+=step)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+nf.format(v)+'</text>';
   vals.forEach(function(v,i){d+=(i?"L":"M")+X(i)+","+Y(v)});
   g+='<path class="ar" d="'+d+'L'+X(k-1)+','+(T+ih)+'L'+X(0)+','+(T+ih)+'Z"/><path class="ln" d="'+d+'"/>';
-  var every=Math.ceil(k/6);rows.forEach(function(r,i){if(i%every===0||i===k-1)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+dd(r.day)+'</text>'});
-  var mi=vals.indexOf(max);g+='<circle class="pt" cx="'+X(mi)+'" cy="'+Y(max)+'" r="4.5"/><text class="v" x="'+X(mi)+'" y="'+(Y(max)-9)+'" text-anchor="middle">'+nf.format(max)+'</text>';
-  rows.forEach(function(r,i){var w=iw/(k-1);g+='<rect class="hit" x="'+(X(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+ih+'" data-tip="'+esc('<b>'+dd(r.day)+'</b><br>'+label+': '+nf.format(vals[i]))+'"/>'});
+  var every=Math.ceil(k/6);rows.forEach(function(r,i){if(i%every===0||i===k-1)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+dd(r.day||r.d)+'</text>'});
+  var mi=vals.lastIndexOf(max);g+='<circle class="pt" cx="'+X(mi)+'" cy="'+Y(max)+'" r="4.5"/><text class="v" x="'+X(mi)+'" y="'+(Y(max)-9)+'" text-anchor="'+(mi>k*.8?'end':'middle')+'">'+fmt(max)+'</text>';
+  rows.forEach(function(r,i){var w=iw/(k-1);g+='<rect class="hit" x="'+(X(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+ih+'" data-tip="'+esc('<b>'+dd(r.day||r.d)+'</b><br>'+label+': '+fmt(vals[i]))+'"/>'});
   return '<svg class="c" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' per day">'+g+'</svg>'}
-function hbars(items,fmt){var max=Math.max.apply(null,items.map(function(i){return i.v}).concat([1]));
+function hbars(items,fmt,fixedMax){var max=fixedMax||Math.max.apply(null,items.map(function(i){return i.v}).concat([1]));
   return '<div class="bars">'+items.map(function(i){return '<div class="bar" data-tip="'+esc('<b>'+esc(i.k)+'</b><br>'+(i.tip||fmt(i.v)))+'"><span>'+esc(i.k)+(i.s?'<small>'+esc(i.s)+'</small>':'')+'</span><span class="t"><i style="width:'+(100*i.v/max)+'%"></i></span><em>'+fmt(i.v)+'</em></div>'}).join("")+'</div>'}
 function deltaTxt(a,b,fmt){if(b==null)return"";var d=a-b;if(!d)return'<span class="delta">= same as the week before</span>';return '<span class="delta '+(d>0?"up":"down")+'">'+(d>0?"▲ +":"▼ ")+fmt(d)+' vs the week before</span>'}
 function chartCard(title,rows,key,fmt){
@@ -202,6 +202,7 @@ function render(s){
     kpi('Orders collected',n(T.orders_collected),n(T.orders_pending)+' awaiting pickup')+
     kpi('Revenue via FoodPulse',eur(T.revenue),'collected orders · booked '+eur(T.booked_value))+
     kpi('Customers who booked',n(T.customers_booked),n(T.customers_repeat)+' already ordered again')+
+    kpi('Conversion',n(100*(T.customers_booked||0)/(T.customers_active||1))+'%',n(T.customers_booked)+' of '+n(T.customers_active)+' customers active since 25 Nov booked')+
     kpi('Sign-ups since 25 Nov',n(T.signups_pilot),n(T.customers_total)+' registered customers in total')+
     kpi('Active partner shops',n(T.shops_active),n(T.shops_active_7d)+' with orders in the last 7 days')+
   '</div>';
@@ -226,20 +227,56 @@ function render(s){
      ((T.customer_stars_n||0)<10?'<p class="muted" style="margin:8px 0 0">With fewer than 10 ratings, scores are only indicative.</p>':'')+'</div>';
   h+='</div>';
 
+  // Growth since the start of the pilot
+  var D=s.daily||[];
+  if(D.length>1){
+    var last=D[D.length-1];
+    h+='<div class="sec"><h2>Growth since 25 November <span class="src">Supabase</span></h2><span class="muted">Running totals, day by day. The dot marks today\'s total.</span></div><div class="grid">';
+    [['Registered customers','customers',nfmt],['Valid pre-orders','valid',nfmt],['Orders collected','collected',nfmt],['Revenue from pickups','revenue',efmt]].forEach(function(c){
+      h+='<div class="panel chart"><h3>'+c[0]+'</h3><div class="big"><b>'+c[2](+last[c[1]]||0)+'</b><span class="delta">+'+c[2]((+last[c[1]]||0)-(+D[0][c[1]]||0))+' since 25 Nov</span></div>'+dayLine(D,c[1],c[0],c[2])+'</div>'});
+    h+='</div>';
+  }
+
+  // Customers: ratings, survey, loyalty, profiles
+  var PR=s.pickup_ratings||{},SV=s.survey||{},LY=s.loyalty||{},PF=s.profiles||{};
+  var lab={ "Per la mia famiglia":"For my family","Per me":"For me","Per me e il mio partner":"For me and my partner","Per coinquilini":"For flatmates",
+    "Meno di 50 €":"Under €50","50–100 €":"€50–100","100–150 €":"€100–150","150–200 €":"€150–200","Più di 200 €":"Over €200",
+    "Ogni giorno":"Every day","2–3 volte a settimana":"2–3 times a week","1 volta a settimana":"Once a week","Ogni 2 settimane":"Every 2 weeks",
+    risparmiare:"Save money",equilibrato:"Eat balanced",spreco:"Cut food waste",organizzare:"Get organised",
+    ortofrutta:"Fruit & veg",carne:"Meat",latticini:"Dairy",panetteria:"Bakery",pesce:"Fish",gastronomia:"Deli"};
+  var order={age:["18–24","25–34","35–44","45–54","55–64","65+"],weekly_spend:["Meno di 50 €","50–100 €","100–150 €","150–200 €","Più di 200 €"],frequency:["Ogni giorno","2–3 volte a settimana","1 volta a settimana","Ogni 2 settimane"]};
+  function prof(key,title){var o=PF[key]||{},ks=Object.keys(o);if(!ks.length)return'';var tot=ks.reduce(function(a,k){return a+o[k]},0);
+    ks.sort(order[key]?function(a,b){return order[key].indexOf(a)-order[key].indexOf(b)}:function(a,b){return o[b]-o[a]});
+    var multi=key==='goals'||key==='departments';
+    return '<div class="panel chart"><h3>'+title+'</h3><span class="muted">'+(multi?'Customers could pick more than one':n(tot)+' customers answered')+'</span>'+hbars(ks.map(function(k){return {k:lab[k]||k,v:o[k],tip:n(o[k])+' customers'}}),nfmt)+'</div>'}
+  h+='<div class="sec"><h2>What customers think <span class="src">Supabase</span></h2></div><div class="grid wide">';
+  if(PR.n){var RL=[['overall','Overall'],['quality','Quality'],['complete','Order complete'],['timing','On time'],['staff','Staff'],['easy','Easy pickup'],['recommend','Would recommend']];
+    h+='<div class="panel chart"><h3>Pickup ratings by question</h3><span class="muted">Average out of 5, all '+n(PR.n)+' ratings (includes the mid-November test)</span>'+hbars(RL.filter(function(r){return PR[r[0]]!=null}).map(function(r){return {k:r[1],v:+PR[r[0]],tip:n(PR[r[0]],2)+' out of 5'}}),function(v){return n(v,2)},5)+'</div>'}
+  if(SV.n){var sv=function(v){return n(100*v/SV.n)+'%'};
+    h+='<div class="panel chart"><h3>In-app survey</h3><div class="big"><b>'+sv(SV.preorder_very)+'</b><span class="delta">find pre-ordering very intuitive</span></div><span class="muted">'+n(SV.n)+' testers answered</span>'+
+      hbars([{k:'Pre-ordering is very intuitive',v:SV.preorder_very,s:n(SV.preorder_fairly)+' say "fairly"'},{k:'Profile banners fit well',v:SV.banners_fit,s:n(SV.banners_ok)+' say "ok, could be better"'},{k:'Discounts are very clear',v:SV.discounts_clear,s:n(SV.discounts_fairly)+' say "fairly clear"'},{k:'Rate the look 5 out of 5',v:SV.visual_5,s:'average '+n(SV.visual_avg,2)+' out of 5'}].map(function(x){x.tip=n(x.v)+' of '+n(SV.n)+' ('+sv(x.v)+')';return x}),sv,SV.n)+'</div>'}
+  h+='<div class="panel chart"><h3>Loyalty points</h3><div class="minis">'+mini('Average points',n(LY.avg_points_lifetime,1),'earned per customer, welcome bonus included')+mini('Earned beyond the welcome bonus',n(LY.earned_beyond_welcome),'customers')+'</div></div>';
+  h+='</div>';
+  h+='<div class="sec"><h2>Who the customers are <span class="src">Supabase</span></h2><span class="muted">From the optional profile questions: each one was answered only by some of the '+n(PF.customers)+' customers.</span></div><div class="grid wide">'+
+     prof('age','Age')+prof('shopping_for','Who they shop for')+prof('goals','What they want from FoodPulse')+prof('weekly_spend','Weekly grocery spend')+prof('frequency','How often they shop')+prof('departments','Favourite departments')+'</div>';
+
   // Google Analytics
   h+='<div class="sec"><h2>App visits <span class="src">Google Analytics</span></h2>'+(ga?'<span class="muted">Synced '+when(ga.synced_at)+'. GA only counts visitors who accept cookies.</span>':'')+'</div>';
   if(!ga){
     h+='<div class="panel setup"><h3>Google Analytics is not connected yet</h3><p class="muted" style="margin:0">Once automatic syncing is on, visitors, sessions, funnel and channels will appear here.</p></div>';
   } else {
     var G=ga.totals||{};
-    h+='<div class="kpis">'+kpi('Unique visitors',n(G.users),n(G.new_users)+' new visitors in the period',true)+(ga.realtime_users!=null?kpi('Active right now',n(ga.realtime_users),'visitors in the last 30 minutes'):'')+kpi('Sessions',n(G.sessions),n(G.engaged_sessions)+' engaged sessions')+kpi('Engagement rate',n(G.engagement_rate,1)+'%','of sessions')+kpi('Average engagement time',dur(G.avg_engagement_s),'per visitor')+'</div>';
+    h+='<div class="kpis">'+kpi('Unique visitors',n(G.users),n(G.new_users)+' new'+(G.returning_users!=null?' · '+n(G.returning_users)+' returning':'')+' in the period',true)+(ga.realtime_users!=null?kpi('Active right now',n(ga.realtime_users),'visitors in the last 30 minutes'):'')+kpi('Sessions',n(G.sessions),n(G.engaged_sessions)+' engaged sessions')+kpi('Engagement rate',n(G.engagement_rate,1)+'%','of sessions')+kpi('Average engagement time',dur(G.avg_engagement_s),'per visitor')+'</div>';
     h+='<div class="grid wide" style="margin-top:14px">';
     if(ga.weekly&&ga.weekly.length){var gw=ga.weekly.map(function(w){var x=Object.assign({},w);x.current=new Date(w.to+"T23:59:59")>=new Date()&&W.length&&W[W.length-1].n===w.n;return x});h+=chartCard('Visitors per week',gw,'users',nfmt)}
     if(ga.daily&&ga.daily.length>1)h+='<div class="panel chart"><h3>Visitors per day</h3><span class="muted">The dot marks the best day</span>'+dayLine(ga.daily,'users','Visitors')+'</div>';
     if(ga.funnel&&ga.funnel.length){var FL={page_view:'Opens the app',store_select:'Picks a shop',add_to_cart:'Adds to cart',pre_order:'Books',order_completed:'Collects the order'},f0=ga.funnel[0].users||1;
       h+='<div class="panel chart"><h3>From first visit to pickup</h3><span class="muted">Visitors who reached each step</span>'+hbars(ga.funnel.map(function(x){return {k:FL[x.event]||x.event,v:x.users,s:n(100*x.users/f0)+'% of those who open the app',tip:n(x.users)+' visitors · '+n(x.count)+' times'}}),nfmt)+'</div>'}
     if(ga.sources&&ga.sources.length){h+='<div class="panel chart"><h3>Where sessions come from</h3><span class="muted">"Google sign-in" is the return from logging in with Google</span>'+hbars(ga.sources.slice(0,7).map(function(x){return {k:srcName(x.source),v:x.sessions}}),nfmt)+'</div>'}
+    if(ga.channels&&ga.channels.length){var CN={"Direct":"Direct","Organic Social":"Social (organic)","Unassigned":"Not assigned","Referral":"Other websites","Organic Search":"Search (organic)"};h+='<div class="panel chart"><h3>How visitors first found the app</h3><span class="muted">Channel of each visitor\'s first visit</span>'+hbars(ga.channels.map(function(x){return {k:CN[x.channel]||x.channel,v:x.users,tip:n(x.users)+' visitors'}}),nfmt)+'</div>'}
     h+='</div>';
+    if(ga.events&&ga.events.length){var EN={page_view:'Opens a page',tab_view:'Switches tab',scroll:'Scrolls',session_start:'Starts a session',user_engagement:'Engages with the app',store_select:'Picks a shop',add_to_cart:'Adds to cart',qr_view:'Opens the pickup QR',first_visit:'First visit',login:'Logs in',store_order_status:'Shop updates an order',form_start:'Starts a form',pre_order:'Books',sign_up:'Signs up',demo_start:'Starts the demo',app_feedback:'Sends app feedback',order_status_seen:'Checks order status',store_pickup_confirmed:'Shop confirms pickup',order_completed:'Collects the order',order_rating:'Rates an order',store_pickup_rating:'Shop rates a pickup',store_stats_view:'Shop views its stats',store_demo_start:'Starts the shop demo',notifications_answer:'Answers notifications prompt',partner_store_created:'New partner shop created',sponsored_show_more:'Opens sponsored products',view_fresh:'Views fresh products'};
+      h+='<div class="tbl" style="margin-top:14px"><table><thead><tr><th>Everything people do in the app (GA events)</th><th>Visitors</th><th>Times</th></tr></thead><tbody>'+ga.events.map(function(e){return '<tr><td>'+esc(EN[e.event]||e.event)+' <span class="muted">('+esc(e.event)+')</span></td><td>'+n(e.users)+'</td><td>'+n(e.count)+'</td></tr>'}).join("")+'</tbody></table></div>'}
   }
   $("app").innerHTML=h;
   $("foot").innerHTML='<span><b>How the numbers are counted.</b> Only the '+n(T.shops_active)+' partner shops with a catalogue, since 25/11/2026 (Italian time); test shops, the demo and shopkeeper accounts are excluded. "Valid" = bookings not cancelled. Weekly pickups and revenue are counted by pickup date. Google Analytics visitors are not the same as registered users.</span><span>Supabase data updated '+when(s.generated_at)+'.</span>';
